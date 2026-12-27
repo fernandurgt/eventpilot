@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ep
+      # Local development default only. Override POSTGRES_PASSWORD anywhere real.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ep-local-only}
+      POSTGRES_DB: eventpilot
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ep", "-d", "eventpilot"]
+      interval: 3s
+      retries: 20
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://ep:${POSTGRES_PASSWORD:-ep-local-only}@db:5432/eventpilot
+      COOKIE_SECURE: "false"  # local HTTP only; production: "true" behind HTTPS
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {db: {condition: service_healthy}}
+    # Readiness (DB-aware), not just liveness: an orchestrator/LB should
+    # only send traffic when /readyz answers 200. See docs/SCALING.md.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  # Optional outbox worker (same image, no HTTP): delivers domain events
+  # to the labelled local file sink. Start it explicitly:
+  #   docker compose --profile worker up
+  # On PostgreSQL several workers are safe (SKIP LOCKED claims).
+  worker:
+    build: .
+    profiles: ["worker"]
+    command: ["python", "-m", "app.outbox"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://ep:${POSTGRES_PASSWORD:-eventpilot-local-only}@db:5432/eventpilot
+      OUTBOX_SINK_PATH: /tmp/outbox-sink.jsonl
+    depends_on: {db: {condition: service_healthy}}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes: {pgdata: {}}

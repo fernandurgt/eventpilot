@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventPilot</title>
+<style>
+:root{
+  --paper:#f4efe2; --sheet:#fbf8ee; --sheet2:#efe7d2;
+  --ink:#1b2432; --ink2:#3f4652; --muted:#5f5b4f;
+  --rule:#c9bda1; --rule-dark:#8d8168;
+  --accent:#a83e17; --green:#1f6247; --blueink:#2f4f7c; --amber:#8f4c0e;
+  --serif:Georgia,"Iowan Old Style",Charter,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.55 var(--sans)}
+a{color:var(--accent);text-underline-offset:.18em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:74rem;margin:0 auto;padding:0 1.4rem 2rem}
+
+/* ---------- masthead ---------- */
+header{display:flex;align-items:flex-end;gap:1.2rem;flex-wrap:wrap;
+  padding:1.3rem 0 .85rem;border-bottom:4px double var(--ink)}
+.brand h1{font-family:var(--serif);font-weight:700;font-size:2.15rem;
+  letter-spacing:-.015em;line-height:1;margin:0}
+.brand h1 .pilot{font-style:italic;font-weight:400}
+.spacer{flex:1}
+.who{font-family:var(--mono);font-size:.78rem;color:var(--muted);
+  text-align:right;padding-bottom:.35rem;overflow-wrap:anywhere}
+
+/* ---------- buttons ---------- */
+.btn{background:var(--ink);color:var(--sheet);border:1px solid var(--ink);
+  border-radius:2px;padding:.62rem 1.15rem;cursor:pointer;
+  font-size:.8rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.btn:hover{background:var(--accent);border-color:var(--accent)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--sheet)}
+.btn.small{padding:.4rem .8rem;font-size:.74rem}
+.row{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}
+
+/* ---------- KPI ledger strip ---------- */
+.ledger{display:grid;grid-template-columns:repeat(4,1fr);
+  border-bottom:1px solid var(--ink);margin:.4rem 0 1.7rem}
+.kpi{padding:.85rem 1.1rem 1rem;border-left:1px solid var(--rule)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi .l{font-size:.68rem;font-weight:700;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted)}
+.kpi .n{font-family:var(--mono);font-size:1.85rem;font-weight:600;
+  letter-spacing:-.055em;line-height:1.25;font-variant-numeric:tabular-nums}
+.kpi.due .n{color:var(--accent)}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:1fr;gap:2.4rem;align-items:start}
+@media(min-width:920px){.cols{grid-template-columns:21.5rem 1fr}}
+
+/* ---------- intake sheet / auth sheet ---------- */
+.sheet{background:var(--sheet);border:1px solid var(--rule-dark);
+  border-top:5px double var(--ink);padding:1.4rem 1.5rem 1.5rem}
+.sheet h2{font-family:var(--serif);font-size:1.5rem;font-weight:700;
+  letter-spacing:-.01em;margin:0 0 .4rem}
+label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--muted);margin:.95rem 0 .1rem}
+input,select,textarea{width:100%;background:transparent;border:0;
+  border-bottom:1.5px solid var(--rule-dark);border-radius:0;
+  padding:.42rem .15rem .5rem;font-size:1rem}
+input::placeholder,textarea::placeholder{color:#8a8474;font-style:italic;
+  font-family:var(--serif)}
+input:focus,select:focus,textarea:focus{outline:none;background:#fffdf4;
+  border-bottom-color:var(--accent);box-shadow:0 1.5px 0 var(--accent)}
+input[type="date"]{font-family:var(--mono);font-size:.94rem}
+.sheet .btn{width:100%;margin-top:1.35rem;padding:.78rem 1rem}
+.sheet .btn.ghost{margin-top:.55rem}
+.auth{max-width:24rem;margin:9vh auto 0}
+
+/* ---------- engagement book ---------- */
+.book-head{display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
+.book-head h2{font-family:var(--serif);font-size:1.65rem;margin:0;letter-spacing:-.01em}
+.book-head .count{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.filters{display:flex;gap:1.4rem;flex-wrap:wrap;margin:.55rem 0 0;
+  border-bottom:1px solid var(--ink)}
+.filters button{background:none;border:0;border-bottom:3px solid transparent;
+  margin-bottom:-1px;padding:.45rem .05rem .55rem;cursor:pointer;
+  font-size:.74rem;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted)}
+.filters button:hover{color:var(--ink)}
+.filters button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:800}
+
+.event{display:grid;grid-template-columns:4.6rem 1fr 10.5rem;
+  column-gap:1.3rem;padding:1.15rem 0 1.2rem;
+  border-bottom:1px solid var(--rule)}
+.dateblock{text-align:center;border-right:1px solid var(--rule);padding-right:1.1rem}
+.dateblock .dow{display:block;font-family:var(--mono);font-size:.68rem;
+  font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.dateblock .day{display:block;font-family:var(--serif);font-size:2.5rem;
+  font-weight:700;line-height:1.05}
+.dateblock .mon{display:block;font-family:var(--mono);font-size:.72rem;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.event-main{min-width:0}
+.event h3{font-family:var(--serif);font-size:1.32rem;font-weight:700;
+  letter-spacing:-.01em;line-height:1.2;margin:.05rem 0 .25rem;overflow-wrap:anywhere}
+.meta{color:var(--ink2);font-size:.94rem}
+.meta .kind{font-family:var(--serif);font-style:italic}
+.schedule{font-family:var(--mono);font-size:.78rem;color:var(--muted);
+  margin-top:.45rem;line-height:1.7}
+.event-side{text-align:right}
+.stamp{display:inline-block;font-family:var(--mono);font-size:.68rem;
+  font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  border:1.5px solid currentColor;border-radius:2px;padding:.22rem .55rem;
+  transform:rotate(-1.4deg);background:transparent}
+.stamp.NEW_INQUIRY{color:var(--blueink)}
+.stamp.PROPOSAL_SENT,.stamp.SENT,.stamp.DRAFT{color:var(--amber)}
+.stamp.CONFIRMED,.stamp.ACCEPTED{color:var(--green)}
+.balance-box{margin-top:.85rem}
+.balance-box .bl{font-size:.66rem;font-weight:700;letter-spacing:.15em;
+  text-transform:uppercase;color:var(--muted)}
+.balance-box .bv{font-family:var(--mono);font-size:1.42rem;font-weight:600;
+  letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.balance-box .bv.due{color:var(--accent)}
+.balance-box .bc{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.event-foot{grid-column:2/-1;margin-top:.7rem;min-width:0}
+.prop{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;
+  border-top:1px dashed var(--rule-dark);padding:.6rem 0 .15rem}
+.prop .pv{font-family:var(--mono);font-size:.82rem;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase}
+.prop .stamp{font-size:.62rem;transform:none;padding:.14rem .45rem}
+.prop .total{font-family:var(--mono);font-weight:600;margin-left:auto;
+  font-variant-numeric:tabular-nums}
+.prop a{font-family:var(--mono);font-size:.8rem;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase}
+.actions{margin-top:.75rem}
+.paid-note{font-family:var(--serif);font-style:italic;color:var(--green);font-size:1rem}
+
+/* ---------- inline panels ---------- */
+.panel{display:none;background:var(--sheet2);border:1px solid var(--rule-dark);
+  border-radius:2px;margin-top:.9rem;padding:1rem 1.1rem 1.1rem}
+.panel.open{display:block}
+.panel>strong{font-family:var(--serif);font-style:italic;font-weight:700;
+  font-size:1.08rem;display:block;margin-bottom:.4rem}
+.panel .row input{width:auto;flex:1 1 9rem;min-width:0}
+.panel .row input[data-f="quantity"]{flex:0 0 5.2rem}
+.panel .row input[data-f="unit_price"]{flex:0 1 9rem}
+.panel textarea{margin-top:.6rem;resize:vertical}
+.money{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.empty{font-family:var(--serif);font-style:italic;font-size:1.08rem;
+  color:var(--muted);text-align:center;padding:2.6rem 1rem;
+  border-bottom:1px solid var(--rule)}
+.loadmore{justify-content:center;margin-top:1.2rem}
+#toast{position:fixed;left:50%;bottom:1.2rem;z-index:10;
+  transform:translateX(-50%) translateY(1rem);background:var(--ink);
+  color:var(--sheet);border:1px solid var(--ink);border-radius:2px;
+  padding:.7rem 1.15rem;opacity:0;pointer-events:none;transition:.22s;
+  max-width:92vw;font-size:.94rem}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.err{background:var(--accent);border-color:var(--accent)}
+
+@media(max-width:760px){
+  .wrap{padding:0 1rem 1.6rem}
+  .brand h1{font-size:1.8rem}
+  .who{text-align:left}
+  .ledger{grid-template-columns:1fr 1fr}
+  .kpi{padding:.8rem .8rem .9rem}
+  .kpi:nth-child(odd){border-left:0;padding-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--rule)}
+  .kpi .n{font-size:1.45rem}
+  .event{grid-template-columns:3.6rem 1fr;column-gap:1rem}
+  .dateblock{padding-right:.8rem}
+  .dateblock .day{font-size:1.9rem}
+  .event-side{grid-column:2;text-align:left;display:flex;gap:1.2rem;
+    align-items:center;flex-wrap:wrap;margin-top:.6rem}
+  .balance-box{margin-top:0}
+  .event-foot{grid-column:1/-1}
+  .filters{gap:1rem}
+  .prop .total{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #toast{transition:none}.stamp{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><h1>Event<span class="pilot">Pilot</span></h1></div>
+  <div class="spacer"></div>
+  <div class="who" id="who" hidden></div>
+  <button class="btn ghost small" id="out" hidden>Sign out</button>
+</header>
+<section class="sheet auth" id="authCard">
+  <h2>Sign in</h2>
+  <form id="auth">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" minlength="10" placeholder="10+ characters" required>
+    <label for="organization">Organization <span aria-hidden="true">·</span> new accounts</label>
+    <input id="organization" name="organization" autocomplete="organization" placeholder="Aurora Quartet">
+    <button class="btn" value="login">Sign in</button>
+    <button class="btn ghost" value="register" formnovalidate>Create account</button>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <section class="ledger" aria-label="Booking totals">
+    <div class="kpi"><div class="l">Confirmed</div><div class="n" id="kConfirmed">–</div></div>
+    <div class="kpi"><div class="l">Pending</div><div class="n" id="kPending">–</div></div>
+    <div class="kpi"><div class="l">Contracted</div><div class="n money" id="kContracted">–</div></div>
+    <div class="kpi due"><div class="l">Receivable</div><div class="n money" id="kReceivable">–</div></div>
+  </section>
+
+  <div class="cols">
+    <section class="sheet" aria-labelledby="intakeTitle">
+      <h2 id="intakeTitle">New inquiry</h2>
+      <form id="newEvent">
+        <label for="clientName">Client</label>
+        <input id="clientName" name="name" required maxlength="120" placeholder="Marta Vidal">
+        <label for="evDate">Date</label>
+        <input id="evDate" name="date" type="date" required>
+        <label for="evVenue">Venue</label>
+        <input id="evVenue" name="venue" required maxlength="200" placeholder="Masia Can Riera">
+        <label for="evKind">Type</label>
+        <input id="evKind" name="kind" required maxlength="60" placeholder="Wedding">
+        <button class="btn">Add inquiry</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="bookTitle">
+      <div class="book-head">
+        <h2 id="bookTitle">Events</h2>
+        <span class="count" id="listCount"></span>
+      </div>
+      <div class="filters" id="filters" role="tablist" aria-label="Filter by status">
+        <button data-status="" class="on">All</button>
+        <button data-status="NEW_INQUIRY">New</button>
+        <button data-status="PROPOSAL_SENT">Sent</button>
+        <button data-status="CONFIRMED">Confirmed</button>
+      </div>
+      <div id="list"></div>
+      <div class="row loadmore">
+        <button class="btn ghost small" id="more" hidden>Load more</button>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const LABELS = {NEW_INQUIRY:"New inquiry", PROPOSAL_SENT:"Proposal sent", CONFIRMED:"Confirmed",
+                DRAFT:"Draft", SENT:"Sent", ACCEPTED:"Accepted"};
+const eur = v => Number(v).toLocaleString("en-IE",{style:"currency",currency:"EUR"});
+let filter = "", offset = 0, total = 0;
+const PAGE = 50;
+
+function toast(msg, err=false){
+  const t = $("#toast"); t.textContent = msg; t.className = "show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(()=> t.className = "", 3600);
+}
+function idemKey(){
+  // One key per panel submission: a double-click or a retry after a
+  // network hiccup replays the stored response instead of double-applying.
+  return (crypto.randomUUID ? crypto.randomUUID()
+    : "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+}
+async function api(path, body, key){
+  const headers = {"Content-Type":"application/json", "X-Requested-With":"eventpilot"};
+  if (key) headers["Idempotency-Key"] = key;
+  const r = await fetch("/api/v1" + path, {
+    method: body ? "POST" : "GET",
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = r.status === 204 ? null : await r.json().catch(()=>null);
+  if (!r.ok) throw new Error((d && typeof d.detail === "string") ? d.detail : "Check the data and try again");
+  return d;
+}
+const run = async (fn, ok) => { try { await fn(); if (ok) toast(ok); } catch(e){ toast(e.message, true); } };
+function el(tag, text, parent, cls){
+  const n = document.createElement(tag);
+  if (text != null) n.textContent = text;
+  if (cls) n.className = cls;
+  if (parent) parent.append(n);
+  return n;
+}
+function btn(text, parent, fn, ghost=true){
+  const b = el("button", text, parent, "btn small" + (ghost ? " ghost" : ""));
+  b.type = "button";
+  b.onclick = () => run(async () => { await fn(); await load(false); });
+  return b;
+}
+function input(parent, attrs){
+  const i = el("input", null, parent);
+  const {ariaLabel, ...rest} = attrs;
+  Object.assign(i, rest);
+  if (ariaLabel) i.setAttribute("aria-label", ariaLabel);
+  return i;
+}
+
+function proposalPanel(foot, e){
+  const p = el("div", null, foot, "panel");
+  el("strong", "New proposal", p);
+  const rows = el("div", null, p);
+  const addRow = () => {
+    const r = el("div", null, rows, "row"); r.style.marginTop = ".4rem";
+    input(r, {placeholder:"Service", ariaLabel:"Service", maxLength:200, required:true}).dataset.f = "description";
+    input(r, {type:"number", min:1, max:1000, value:1, ariaLabel:"Quantity"}).dataset.f = "quantity";
+    input(r, {type:"number", min:0, step:"0.01", placeholder:"Unit €", ariaLabel:"Unit price in euros", required:true}).dataset.f = "unit_price";
+  };
+  addRow();
+  const terms = el("textarea", null, p); terms.placeholder = "Terms"; terms.setAttribute("aria-label", "Terms"); terms.maxLength = 2000; terms.rows = 2;
+  const actions = el("div", null, p, "row"); actions.style.marginTop = ".6rem";
+  btn("Add line", actions, async () => addRow());
+  btn("Save proposal", actions, async () => {
+    const items = [...rows.children].map(r => {
+      const g = f => r.querySelector(`[data-f="${f}"]`).value;
+      return {description: g("description").trim(), quantity: Number(g("quantity")), unit_price: g("unit_price")};
+    }).filter(i => i.description && i.unit_price !== "");
+    if (!items.length) throw new Error("Add at least one service line");
+    await api(`/events/${e.id}/proposals`, {items, terms: terms.value});
+    toast("Proposal created");
+  }, false);
+  return p;
+}
+
+function confirmPanel(foot, e, prop){
+  const p = el("div", null, foot, "panel");
+  el("strong", `Accept v${prop.version} · ${eur(prop.total)}`, p);
+  const r = el("div", null, p, "row"); r.style.marginTop = ".5rem";
+  const deposit = input(r, {type:"number", min:0, step:"0.01", placeholder:"Deposit €", ariaLabel:"Deposit in euros", required:true});
+  const due = input(r, {type:"date", required:true, ariaLabel:"Deposit due date"});
+  const key = idemKey();
+  btn("Confirm gig", r, async () => {
+    if (deposit.value === "" || !due.value) throw new Error("Deposit and due date are required");
+    await api(`/events/${e.id}/confirm`, {proposal_id: prop.id, deposit: deposit.value, deposit_due: due.value}, key);
+    toast("Gig confirmed");
+  }, false);
+  return p;
+}
+
+function paymentPanel(foot, e){
+  const p = el("div", null, foot, "panel");
+  el("strong", `Balance ${eur(e.balance)}`, p);
+  const r = el("div", null, p, "row"); r.style.marginTop = ".5rem";
+  const amount = input(r, {type:"number", min:"0.01", step:"0.01", placeholder:"Amount €", ariaLabel:"Amount in euros", required:true});
+  const method = input(r, {placeholder:"Method", ariaLabel:"Payment method", maxLength:40, value:"Bank transfer"});
+  const key = idemKey();
+  btn("Save payment", r, async () => {
+    if (!amount.value || !method.value.trim()) throw new Error("Amount and method are required");
+    await api(`/events/${e.id}/payments`, {amount: amount.value, method: method.value.trim()}, key);
+    toast("Payment recorded");
+  }, false);
+  return p;
+}
+
+function renderEvent(e){
+  const card = el("article", null, $("#list"), "event " + e.status);
+  const d = new Date(e.date + "T00:00:00");
+  const date = el("div", null, card, "dateblock");
+  el("span", d.toLocaleDateString("en-GB",{weekday:"short"}), date, "dow");
+  el("span", String(d.getDate()), date, "day");
+  el("span", d.toLocaleDateString("en-GB",{month:"short", year:"numeric"}), date, "mon");
+
+  const main = el("div", null, card, "event-main");
+  el("h3", e.client, main);
+  const meta = el("div", null, main, "meta");
+  el("span", e.kind, meta, "kind");
+  meta.append(document.createTextNode(" · " + e.venue));
+  if (e.schedule.length){
+    const s = el("div", null, main, "schedule");
+    const fmt = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-GB",
+      {day:"numeric", month:"short", year:"numeric"});
+    s.append(document.createTextNode(
+      e.schedule.map(x => `${eur(x.amount)} by ${fmt(x.due_date)}`).join("  ·  ")));
+  }
+
+  const side = el("div", null, card, "event-side");
+  el("span", LABELS[e.status], side, "stamp " + e.status);
+  if (e.status === "CONFIRMED"){
+    const box = el("div", null, side, "balance-box");
+    el("div", Number(e.balance) > 0 ? "Balance" : "Settled", box, "bl");
+    el("div", eur(e.balance), box, "bv" + (Number(e.balance) > 0 ? " due" : ""));
+    el("div", "of " + eur(e.total), box, "bc");
+  }
+
+  const foot = el("div", null, card, "event-foot");
+  for (const prop of e.proposals){
+    const row = el("div", null, foot, "prop");
+    el("span", `v${prop.version}`, row, "pv");
+    el("span", LABELS[prop.status], row, "stamp " + prop.status);
+    el("span", eur(prop.total), row, "total");
+    const pdf = el("a", "PDF", row); pdf.href = `/api/v1/proposals/${prop.id}/pdf`;
+    if (e.status !== "CONFIRMED" && prop.status === "DRAFT")
+      btn("Mark sent", row, async () => { await api(`/proposals/${prop.id}/send`, {}); toast("Proposal sent"); });
+    if (e.status !== "CONFIRMED" && prop.status === "SENT"){
+      const panel = confirmPanel(foot, e, prop);
+      btn("Confirm…", row, async () => panel.classList.toggle("open"));
+    }
+  }
+  const actions = el("div", null, foot, "row actions");
+  if (e.status !== "CONFIRMED"){
+    const panel = proposalPanel(foot, e);
+    btn(e.proposals.length ? "New proposal" : "Add proposal", actions,
+        async () => panel.classList.toggle("open"), false);
+  } else if (Number(e.balance) > 0){
+    const panel = paymentPanel(foot, e);
+    btn("Add payment", actions, async () => panel.classList.toggle("open"), false);
+  } else {
+    el("span", "Paid in full.", actions, "paid-note");
+  }
+}
+
+async function load(reset=true){
+  const [dash, page] = await Promise.all([
+    api("/dashboard"),
+    api(`/events?limit=${PAGE}&offset=${reset ? 0 : offset}` + (filter ? `&status=${filter}` : "")),
+  ]);
+  $("#authCard").hidden = true; $("#app").hidden = false; $("#out").hidden = false;
+  $("#kConfirmed").textContent = dash.confirmed;
+  $("#kPending").textContent = dash.pending;
+  $("#kContracted").textContent = eur(dash.contracted);
+  $("#kReceivable").textContent = eur(dash.receivable);
+  if (reset){ $("#list").replaceChildren(); offset = 0; }
+  total = page.total; offset += page.items.length;
+  page.items.forEach(renderEvent);
+  $("#listCount").textContent = total ? String(total) : "";
+  if (!total) $("#list").innerHTML =
+    '<div class="empty">No events yet.</div>';
+  $("#more").hidden = offset >= total;
+  const me = await api("/auth/me").catch(()=>null);
+  if (me){ $("#who").hidden = false; $("#who").textContent = `${me.organization || ""} · ${me.email}`; }
+}
+
+$("#filters").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  filter = b.dataset.status;
+  [...$("#filters").children].forEach(x => x.classList.toggle("on", x === b));
+  run(() => load(true));
+});
+$("#more").onclick = () => run(() => load(false));
+$("#auth").onsubmit = ev => {
+  ev.preventDefault();
+  const mode = ev.submitter.value;
+  const f = Object.fromEntries(new FormData(ev.target));
+  if (mode === "login") delete f.organization;
+  if (mode === "register" && !f.organization.trim()){ toast("Organization name is required to register", true); return; }
+  run(async () => { await api("/auth/" + mode, f); ev.target.reset(); await load(true); },
+      mode === "register" ? "Account created" : "Signed in");
+};
+$("#newEvent").onsubmit = ev => {
+  ev.preventDefault();
+  const f = Object.fromEntries(new FormData(ev.target));
+  run(async () => {
+    const c = await api("/clients", {name: f.name});
+    await api("/events", {client_id: c.id, date: f.date, venue: f.venue, kind: f.kind});
+    ev.target.reset(); await load(true);
+  }, "Inquiry added");
+};
+$("#out").onclick = () => run(async () => { await api("/auth/logout", {}); location.reload(); });
+load(true).catch(() => { /* not signed in yet */ });
+</script>
+</body>
+</html>

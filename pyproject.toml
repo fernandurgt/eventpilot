@@ -1,0 +1,16 @@
+[project]
+name = "eventpilot"
+version = "0.4.1"
+description = "Booking pipeline for musicians: inquiry, versioned proposal PDF, confirmation, payments."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]  # FastAPI Depends/Query defaults are the framework idiom
